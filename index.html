@@ -1,0 +1,2098 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>ヒーローけいさん大作戦！</title>
+<style>
+/* ===== RESET & BASE ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100%;
+  font-family: 'Hiragino Maru Gothic ProN', 'BIZ UDPGothic', 'Rounded Mplus 1c', sans-serif;
+  background: #0a0a1e;
+  overflow: hidden;
+}
+
+/* ===== SCREEN MANAGER ===== */
+.screen { display: none; width: 100%; height: 100vh; position: absolute; top: 0; left: 0; }
+.screen.active { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+/* ===== STARS BG ===== */
+.stars-bg {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: #0a0a1e;
+  overflow: hidden;
+}
+.stars-bg::before, .stars-bg::after {
+  content: '';
+  position: absolute; inset: 0;
+  background-image:
+    radial-gradient(1px 1px at 10% 15%, #fff 100%, transparent),
+    radial-gradient(1px 1px at 20% 60%, #fff 100%, transparent),
+    radial-gradient(1.5px 1.5px at 30% 30%, #fff 100%, transparent),
+    radial-gradient(1px 1px at 40% 80%, #fff 100%, transparent),
+    radial-gradient(1px 1px at 50% 20%, #fff 100%, transparent),
+    radial-gradient(1.5px 1.5px at 60% 50%, #fff 100%, transparent),
+    radial-gradient(1px 1px at 70% 10%, #fff 100%, transparent),
+    radial-gradient(1px 1px at 75% 70%, #fff 100%, transparent),
+    radial-gradient(1.5px 1.5px at 85% 40%, #fff 100%, transparent),
+    radial-gradient(1px 1px at 90% 90%, #fff 100%, transparent),
+    radial-gradient(1px 1px at 15% 45%, rgba(255,255,255,0.6) 100%, transparent),
+    radial-gradient(1px 1px at 25% 85%, rgba(255,255,255,0.5) 100%, transparent),
+    radial-gradient(1px 1px at 55% 65%, rgba(255,255,255,0.7) 100%, transparent),
+    radial-gradient(1px 1px at 65% 25%, rgba(255,255,255,0.6) 100%, transparent),
+    radial-gradient(1.5px 1.5px at 80% 55%, rgba(200,220,255,0.8) 100%, transparent),
+    radial-gradient(1px 1px at 45% 5%, rgba(255,255,255,0.5) 100%, transparent),
+    radial-gradient(1px 1px at 5% 75%, rgba(255,255,255,0.4) 100%, transparent),
+    radial-gradient(1px 1px at 95% 15%, rgba(255,255,255,0.6) 100%, transparent),
+    radial-gradient(1px 1px at 35% 55%, rgba(255,255,255,0.5) 100%, transparent),
+    radial-gradient(1px 1px at 88% 78%, rgba(200,200,255,0.7) 100%, transparent);
+  opacity: 1;
+}
+.stars-bg::after {
+  background-image:
+    radial-gradient(1px 1px at 8% 35%, rgba(255,255,255,0.4) 100%, transparent),
+    radial-gradient(1.5px 1.5px at 18% 70%, rgba(255,220,200,0.6) 100%, transparent),
+    radial-gradient(1px 1px at 28% 12%, rgba(255,255,255,0.5) 100%, transparent),
+    radial-gradient(1px 1px at 38% 90%, rgba(255,255,255,0.3) 100%, transparent),
+    radial-gradient(1px 1px at 48% 42%, rgba(200,230,255,0.6) 100%, transparent),
+    radial-gradient(1px 1px at 58% 8%, rgba(255,255,255,0.5) 100%, transparent),
+    radial-gradient(1.5px 1.5px at 68% 62%, rgba(255,255,255,0.4) 100%, transparent),
+    radial-gradient(1px 1px at 78% 22%, rgba(255,255,255,0.6) 100%, transparent),
+    radial-gradient(1px 1px at 92% 48%, rgba(255,200,255,0.5) 100%, transparent),
+    radial-gradient(1px 1px at 3% 52%, rgba(255,255,255,0.4) 100%, transparent);
+  opacity: 0.7;
+}
+
+/* ===== ANIMATIONS ===== */
+@keyframes heroAttack {
+  0%   { transform: translateX(0) scale(1); }
+  40%  { transform: translateX(70px) scale(1.3); }
+  70%  { transform: translateX(70px) scale(1.3); }
+  100% { transform: translateX(0) scale(1); }
+}
+@keyframes enemyAttack {
+  0%   { transform: translateX(0) scale(1); }
+  40%  { transform: translateX(-60px) scale(1.2); }
+  70%  { transform: translateX(-60px) scale(1.2); }
+  100% { transform: translateX(0) scale(1); }
+}
+@keyframes enemyHit {
+  0%,100% { opacity:1; filter:none; }
+  25%     { opacity:0.2; filter:brightness(5) saturate(0); }
+  50%     { opacity:1; }
+  75%     { opacity:0.3; filter:brightness(3); }
+}
+@keyframes heroHit {
+  0%,100% { filter:none; }
+  40%     { filter:brightness(0.4) sepia(1) saturate(8) hue-rotate(-20deg); transform:translateX(-10px); }
+  70%     { filter:none; transform:translateX(10px); }
+}
+@keyframes enemyDie {
+  0%   { transform:translateY(0) rotate(0deg); opacity:1; }
+  100% { transform:translateY(80px) rotate(30deg); opacity:0; }
+}
+@keyframes actionFlash {
+  0%   { transform:scale(0.3) rotate(-8deg); opacity:0; }
+  35%  { transform:scale(1.4) rotate(3deg);  opacity:1; }
+  65%  { transform:scale(1.1) rotate(-1deg); opacity:1; }
+  100% { transform:scale(0.8); opacity:0; }
+}
+@keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-15px)} }
+@keyframes popIn { 0%{transform:scale(0);opacity:0} 60%{transform:scale(1.15);opacity:1} 100%{transform:scale(1)} }
+@keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-10px)} 40%{transform:translateX(10px)} 60%{transform:translateX(-8px)} 80%{transform:translateX(8px)} }
+@keyframes starPop { 0%{transform:scale(0);opacity:0} 60%{transform:scale(1.3);opacity:1} 100%{transform:scale(1);opacity:1} }
+@keyframes screenFlash { 0%,100%{opacity:0} 30%{opacity:0.4} }
+@keyframes floatUp { 0%{transform:translateY(0) scale(1);opacity:1} 100%{transform:translateY(-100px) scale(0.6);opacity:0} }
+@keyframes enemyEntry { 0%{transform:translateX(100px);opacity:0} 100%{transform:translateX(0);opacity:1} }
+@keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.05)} }
+@keyframes titleGlow {
+  0%,100% { text-shadow: 3px 3px 0 #000, 0 0 20px #f00, 0 0 40px #00f; }
+  33%     { text-shadow: 3px 3px 0 #000, 0 0 20px #ff0, 0 0 40px #f00; }
+  66%     { text-shadow: 3px 3px 0 #000, 0 0 20px #0ff, 0 0 40px #ff0; }
+}
+@keyframes timerPulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+@keyframes shimmer {
+  0%   { background-position: -200% center; }
+  100% { background-position:  200% center; }
+}
+
+/* ===== TITLE SCREEN ===== */
+#titleScreen {
+  background: transparent;
+  gap: 14px;
+  padding: 24px 20px;
+  z-index: 1;
+}
+.title-logo {
+  text-align: center;
+}
+.title-logo h1 {
+  font-size: clamp(22px, 6vw, 36px);
+  font-weight: 900;
+  color: #fff;
+  letter-spacing: 2px;
+  animation: titleGlow 3s linear infinite;
+  text-shadow: 3px 3px 0 #000, 0 0 20px #f00, 0 0 40px #00f;
+  line-height: 1.2;
+}
+.title-char {
+  animation: bounce 1.8s ease-in-out infinite;
+  line-height: 1;
+  filter: drop-shadow(0 8px 20px rgba(0,150,255,0.6));
+  width: 90px;
+  height: auto;
+}
+.best-score-badge {
+  background: rgba(255,255,255,0.1);
+  border: 2px solid rgba(255,255,255,0.3);
+  border-radius: 50px;
+  padding: 6px 20px;
+  font-size: clamp(12px, 3.5vw, 15px);
+  color: #ffe;
+  font-weight: 700;
+}
+.mode-label {
+  font-size: clamp(13px, 3.5vw, 16px);
+  color: #adf;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+.mode-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+  max-width: 320px;
+}
+.mode-btn {
+  padding: 16px 24px;
+  border: none;
+  border-radius: 14px;
+  font-size: clamp(16px, 4.5vw, 20px);
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.12s;
+  box-shadow: 0 6px 0 rgba(0,0,0,0.4);
+  letter-spacing: 1px;
+  position: relative;
+  overflow: hidden;
+}
+.mode-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,0.4); }
+.mode-btn.add {
+  background: linear-gradient(135deg, #ff4040, #cc0000);
+  color: #fff;
+  border: 2px solid #ff8080;
+  text-shadow: 1px 2px 0 rgba(0,0,0,0.4);
+}
+.mode-btn.sub {
+  background: linear-gradient(135deg, #3090ff, #0050cc);
+  color: #fff;
+  border: 2px solid #80c0ff;
+  text-shadow: 1px 2px 0 rgba(0,0,0,0.4);
+}
+.mode-btn.make10 {
+  background: linear-gradient(135deg, #20b040, #107028);
+  color: #fff;
+  border: 2px solid #60e080;
+  text-shadow: 1px 2px 0 rgba(0,0,0,0.4);
+}
+.mode-btn.rhythm {
+  background: linear-gradient(135deg, #9030d0, #601090);
+  color: #fff;
+  border: 2px solid #c070ff;
+  text-shadow: 1px 2px 0 rgba(0,0,0,0.4);
+}
+.mode-btn.mult {
+  background: linear-gradient(135deg, #e06010, #a04000);
+  color: #fff;
+  border: 2px solid #ffa050;
+  text-shadow: 1px 2px 0 rgba(0,0,0,0.4);
+}
+.mode-btn.mix {
+  background: linear-gradient(135deg, #ffc000, #e08000);
+  color: #fff;
+  border: 2px solid #ffe060;
+  text-shadow: 1px 2px 0 rgba(0,0,0,0.4);
+}
+
+/* ===== GAME SCREEN ===== */
+#gameScreen {
+  padding: 0;
+  justify-content: flex-start;
+  background: transparent;
+  z-index: 1;
+}
+
+/* HUD */
+.hud {
+  width: 100%;
+  background: linear-gradient(90deg, #0a0a2e, #1a1a4e, #0a0a2e);
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 2px solid #334;
+  flex-shrink: 0;
+}
+.hud-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: white;
+}
+.hud-label {
+  font-size: clamp(8px, 2.2vw, 10px);
+  opacity: 0.75;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: #adf;
+}
+.hud-val {
+  font-size: clamp(16px, 4.5vw, 22px);
+  font-weight: 900;
+  line-height: 1.1;
+  color: #ffe;
+  text-shadow: 0 0 8px rgba(255,200,0,0.5);
+}
+.level-badge {
+  background: rgba(0,100,200,0.4);
+  border: 1px solid #4af;
+  border-radius: 8px;
+  padding: 3px 10px;
+  font-size: clamp(10px, 2.8vw, 13px);
+  font-weight: 700;
+  color: #4af;
+  text-align: center;
+}
+.hud-qnum {
+  font-size: clamp(13px, 3.5vw, 16px);
+  font-weight: 900;
+  color: #ff8;
+}
+
+/* Energy Bar (timer) */
+.energy-wrap {
+  width: 100%;
+  background: rgba(0,0,0,0.5);
+  flex-shrink: 0;
+  position: relative;
+  height: 14px;
+  border-bottom: 1px solid #224;
+}
+.energy-label {
+  position: absolute;
+  left: 6px; top: 0; bottom: 0;
+  display: flex; align-items: center;
+  font-size: 9px; font-weight: 700;
+  color: rgba(255,255,255,0.7);
+  letter-spacing: 1px;
+  z-index: 2;
+  pointer-events: none;
+}
+.energy-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #00aaff, #0066ff);
+  transition: width 0.1s linear, background 0.3s;
+}
+.energy-bar.danger {
+  background: linear-gradient(90deg, #ff4400, #ff0000);
+  animation: timerPulse 0.5s ease-in-out infinite;
+}
+
+/* Battle Field */
+.game-content {
+  flex: 1;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 12px 6px;
+  gap: 6px;
+  overflow: hidden;
+}
+
+/* Battle Field */
+.battle-field {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  min-height: clamp(100px, 22vw, 140px);
+  background: rgba(0,0,30,0.5);
+  border-radius: 14px;
+  border: 1px solid rgba(100,120,200,0.3);
+  padding: 8px 10px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+/* Subtle ground line */
+.battle-field::after {
+  content: '';
+  position: absolute;
+  bottom: 22px; left: 10px; right: 10px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(100,150,255,0.3), transparent);
+}
+
+/* Hero side */
+.hero-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 80px;
+}
+.hero-emoji {
+  width: clamp(60px, 14vw, 80px);
+  height: auto;
+  filter: drop-shadow(0 4px 12px rgba(0,150,255,0.6));
+  user-select: none;
+  position: relative;
+  z-index: 2;
+}
+.hero-hp-bar {
+  font-size: clamp(14px, 3.5vw, 18px);
+  letter-spacing: 1px;
+  line-height: 1;
+}
+.hero-panel {
+  background: rgba(0,60,130,0.6);
+  border: 1px solid rgba(0,150,255,0.4);
+  border-radius: 10px;
+  padding: 4px 8px;
+}
+.hero-label {
+  font-size: 10px;
+  color: #8cf;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Enemy side */
+.enemy-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 90px;
+}
+.enemy-emoji {
+  width: clamp(64px, 15vw, 88px);
+  height: auto;
+  filter: drop-shadow(0 4px 12px rgba(255,50,50,0.6));
+  user-select: none;
+  position: relative;
+  z-index: 2;
+}
+.enemy-name {
+  font-size: clamp(9px, 2.5vw, 12px);
+  color: #f88;
+  font-weight: 700;
+  text-align: center;
+}
+.enemy-panel {
+  background: rgba(130,0,0,0.6);
+  border: 1px solid rgba(255,50,50,0.4);
+  border-radius: 10px;
+  padding: 4px 8px;
+}
+.enemy-hp-wrap {
+  width: 80px;
+  height: 8px;
+  background: rgba(0,0,0,0.5);
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid rgba(255,50,50,0.3);
+}
+.enemy-hp-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ff4040, #ff0000);
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+/* Action Text */
+.action-text {
+  position: absolute;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: clamp(22px, 6vw, 34px);
+  font-weight: 900;
+  color: #fff;
+  text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000,
+               0 0 20px rgba(255,200,0,0.8);
+  pointer-events: none;
+  z-index: 10;
+  white-space: nowrap;
+  opacity: 0;
+}
+.action-text.show {
+  animation: actionFlash 0.7s ease forwards;
+}
+.action-text.miss {
+  color: #f88;
+  text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000,
+               0 0 20px rgba(255,0,0,0.8);
+}
+.action-text.combo5 { color: #ff0; font-size: clamp(26px, 7vw, 40px); }
+
+/* Problem Card */
+.problem-card {
+  width: 100%;
+  background: rgba(255,255,255,0.08);
+  border: 2px solid rgba(255,255,255,0.25);
+  border-radius: 16px;
+  padding: 10px 16px 8px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.problem-eq {
+  font-size: clamp(28px, 8vw, 44px);
+  font-weight: 900;
+  color: #fff;
+  letter-spacing: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-shadow: 0 0 10px rgba(255,255,200,0.4);
+}
+.problem-op { color: #ff8; }
+.answer-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 72px;
+  height: 48px;
+  background: rgba(0,0,0,0.4);
+  border-radius: 10px;
+  border: 2px solid rgba(255,255,255,0.4);
+  font-size: clamp(24px, 7vw, 38px);
+  font-weight: 900;
+  color: #ff8;
+  padding: 0 8px;
+  transition: border-color 0.2s, background 0.2s;
+}
+.answer-box.correct {
+  border-color: #4f4;
+  background: rgba(0,200,0,0.15);
+  color: #4f4;
+}
+.answer-box.wrong {
+  border-color: #f44;
+  background: rgba(200,0,0,0.15);
+  color: #f44;
+  animation: shake 0.4s ease;
+}
+.correct-answer-hint {
+  font-size: clamp(12px, 3.2vw, 14px);
+  color: #f88;
+  font-weight: 700;
+  margin-top: 4px;
+  min-height: 18px;
+}
+
+/* Numpad */
+.numpad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  width: 100%;
+  flex-shrink: 0;
+}
+.np-btn {
+  padding: 0;
+  height: clamp(50px, 12vw, 64px);
+  border: none;
+  border-radius: 12px;
+  font-size: clamp(20px, 5.5vw, 28px);
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.1s;
+  box-shadow: 0 5px 0 rgba(0,0,0,0.4);
+  display: flex; align-items: center; justify-content: center;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.np-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,0.4); }
+.np-btn.num {
+  background: linear-gradient(135deg, #1a2a4a, #0a1a3a);
+  color: #adf;
+  border: 2px solid rgba(100,160,255,0.4);
+}
+.np-btn.num:hover { border-color: rgba(100,200,255,0.7); }
+.np-btn.del {
+  background: linear-gradient(135deg, #3a2a00, #2a1a00);
+  color: #ffd;
+  border: 2px solid rgba(255,220,0,0.4);
+  font-size: clamp(16px, 4.5vw, 22px);
+}
+.np-btn.confirm {
+  background: linear-gradient(135deg, #003a10, #002008);
+  color: #4f4;
+  border: 2px solid rgba(0,200,0,0.4);
+  font-size: clamp(16px, 4.5vw, 22px);
+  text-shadow: 0 0 8px rgba(0,255,0,0.5);
+}
+.np-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Combo display in battle field */
+.combo-display {
+  position: absolute;
+  top: 6px; right: 8px;
+  font-size: clamp(11px, 3vw, 14px);
+  font-weight: 900;
+  color: #f80;
+  text-shadow: 0 0 8px rgba(255,150,0,0.8);
+  z-index: 5;
+}
+
+/* Particle */
+.particle {
+  position: fixed;
+  pointer-events: none;
+  z-index: 999;
+  font-size: clamp(18px, 4.5vw, 28px);
+  animation: floatUp 0.9s ease-out forwards;
+}
+
+/* Screen Flash overlay */
+.screen-flash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 800;
+  opacity: 0;
+}
+.screen-flash.red {
+  background: rgba(255,0,0,0.35);
+  animation: screenFlash 0.5s ease forwards;
+}
+.screen-flash.gold {
+  background: rgba(255,220,0,0.25);
+  animation: screenFlash 0.4s ease forwards;
+}
+
+/* Level Up Overlay */
+.levelup-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,50,150,0.5);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 900;
+  animation: popIn 0.4s ease;
+}
+.levelup-box {
+  background: linear-gradient(135deg, #0a1a4a, #1a2a6a);
+  border-radius: 24px;
+  padding: 28px 36px;
+  text-align: center;
+  box-shadow: 0 0 40px rgba(0,150,255,0.5), 0 16px 40px rgba(0,0,0,0.5);
+  border: 3px solid #4af;
+}
+.levelup-box .emoji { font-size: clamp(48px, 13vw, 64px); }
+.levelup-box h2 {
+  font-size: clamp(20px, 5.5vw, 28px);
+  color: #4af;
+  font-weight: 900;
+  margin: 8px 0 4px;
+  text-shadow: 0 0 12px rgba(0,150,255,0.7);
+}
+.levelup-box p {
+  font-size: clamp(14px, 3.8vw, 17px);
+  color: #adf;
+  font-weight: 700;
+}
+
+/* ===== RESULT SCREEN (victory) ===== */
+#resultScreen {
+  background: transparent;
+  gap: 10px;
+  padding: 20px 16px;
+  z-index: 1;
+}
+.result-hero {
+  width: clamp(80px, 20vw, 110px);
+  height: auto;
+  animation: bounce 1.6s ease-in-out infinite;
+  filter: drop-shadow(0 8px 20px rgba(0,150,255,0.7));
+  line-height: 1;
+}
+.result-title {
+  font-size: clamp(22px, 6vw, 32px);
+  font-weight: 900;
+  color: #fff;
+  text-align: center;
+  text-shadow: 0 0 20px rgba(255,220,0,0.8), 2px 2px 0 #000;
+}
+.stars-row {
+  display: flex;
+  gap: 8px;
+}
+.star {
+  font-size: clamp(34px, 9vw, 50px);
+  opacity: 0;
+  transform: scale(0);
+  display: inline-block;
+}
+.star.lit {
+  animation: starPop 0.4s ease forwards;
+}
+.result-card {
+  background: rgba(255,255,255,0.07);
+  border-radius: 18px;
+  padding: 14px 20px;
+  border: 2px solid rgba(255,255,255,0.2);
+  width: 100%;
+  max-width: 340px;
+}
+.result-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+  font-size: clamp(13px, 3.5vw, 16px);
+}
+.result-row:last-child { border-bottom: none; }
+.result-row .label { color: #aaa; font-weight: 600; }
+.result-row .value { color: #ff8; font-weight: 900; font-size: clamp(15px, 4vw, 18px); }
+.result-score-big {
+  text-align: center;
+  font-size: clamp(38px, 10vw, 56px);
+  font-weight: 900;
+  color: #ffe;
+  text-shadow: 0 0 20px rgba(255,220,0,0.6), 2px 2px 0 #000;
+  background: linear-gradient(90deg, #ff8, #fff, #ff8);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shimmer 2s linear infinite;
+}
+.result-buttons {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  max-width: 340px;
+}
+.btn-retry, .btn-home {
+  flex: 1;
+  padding: 14px;
+  border: none;
+  border-radius: 14px;
+  font-size: clamp(14px, 3.8vw, 17px);
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 5px 0 rgba(0,0,0,0.4);
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.btn-retry:active, .btn-home:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,0.4); }
+.btn-retry {
+  background: linear-gradient(135deg, #ff4040, #cc0000);
+  color: white;
+  border: 2px solid #ff8080;
+  text-shadow: 1px 2px 0 rgba(0,0,0,0.3);
+}
+.btn-home {
+  background: linear-gradient(135deg, #3060aa, #1a3a7a);
+  color: white;
+  border: 2px solid #5090ff;
+  text-shadow: 1px 2px 0 rgba(0,0,0,0.3);
+}
+
+/* ===== GAME OVER SCREEN ===== */
+#gameoverScreen {
+  background: transparent;
+  gap: 14px;
+  padding: 24px 20px;
+  z-index: 1;
+}
+.gameover-skull {
+  font-size: clamp(70px, 18vw, 100px);
+  animation: pulse 1.5s ease-in-out infinite;
+  filter: drop-shadow(0 0 20px rgba(255,0,0,0.7));
+  line-height: 1;
+}
+.gameover-title {
+  font-size: clamp(22px, 6vw, 32px);
+  font-weight: 900;
+  color: #f44;
+  text-shadow: 0 0 20px rgba(255,0,0,0.7), 2px 2px 0 #000;
+  text-align: center;
+}
+.gameover-card {
+  background: rgba(100,0,0,0.2);
+  border: 2px solid rgba(255,50,50,0.3);
+  border-radius: 18px;
+  padding: 14px 20px;
+  width: 100%;
+  max-width: 320px;
+}
+.gameover-score {
+  text-align: center;
+  font-size: clamp(36px, 9vw, 52px);
+  font-weight: 900;
+  color: #f88;
+  text-shadow: 2px 2px 0 #000;
+}
+
+/* ===== SPRITE CHARACTERS ===== */
+.char-sprite {
+  background-image: url('characters.jpg');
+  background-repeat: no-repeat;
+  mix-blend-mode: screen;
+  display: block;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.sp-hero {
+  background-size: 538px auto;
+  background-position: -188px -7px;
+  width: 135px;
+  height: 226px;
+}
+.sp-weak {
+  background-size: 538px auto;
+  background-position: -11px -200px;
+  width: 80px;
+  height: 155px;
+}
+.sp-creature {
+  background-size: 538px auto;
+  background-position: -91px -193px;
+  width: 103px;
+  height: 162px;
+}
+.sp-robot {
+  background-size: 538px auto;
+  background-position: -194px -186px;
+  width: 107px;
+  height: 169px;
+}
+.sp-boss-sub {
+  background-size: 538px auto;
+  background-position: -301px -200px;
+  width: 91px;
+  height: 155px;
+}
+.sp-boss {
+  background-size: 538px auto;
+  background-position: -392px -200px;
+  width: 103px;
+  height: 155px;
+}
+.seq-sep { color: #aaa; margin: 0 2px; font-size: 0.9em; }
+</style>
+</head>
+<body>
+
+<!-- Stars Background -->
+<div class="stars-bg"></div>
+
+<!-- Screen Flash -->
+<div class="screen-flash" id="screenFlash"></div>
+
+<!-- ===== TITLE SCREEN ===== -->
+<div id="titleScreen" class="screen active">
+  <div class="title-logo">
+    <h1>⚡ヒーローけいさん<br>大作戦！</h1>
+  </div>
+  <div class="title-char" id="titleHeroChar"></div>
+  <div class="best-score-badge" id="bestBadge">ベストスコア: ０てん</div>
+  <div class="mode-label">▶ モードをえらべ！</div>
+  <div class="mode-buttons">
+    <button class="mode-btn add" onclick="startGame('add')">➕ たし算</button>
+    <button class="mode-btn sub" onclick="startGame('sub')">➖ ひき算</button>
+    <button class="mode-btn make10" onclick="startGame('make10')">🍒 10のなかま</button>
+    <button class="mode-btn rhythm" onclick="startGame('rhythm')">🎵 リズム</button>
+    <button class="mode-btn mult" onclick="startGame('mult')">✖️ かけ算</button>
+    <button class="mode-btn mix" onclick="startGame('mix')">🎲 ぜんぶ</button>
+  </div>
+</div>
+
+<!-- ===== GAME SCREEN ===== -->
+<div id="gameScreen" class="screen">
+  <!-- HUD -->
+  <div class="hud">
+    <div class="hud-item">
+      <span class="hud-label">スコア</span>
+      <span class="hud-val" id="hudScore">0</span>
+    </div>
+    <div style="text-align:center;">
+      <div class="level-badge" id="hudLevel">Lv1 かんたん</div>
+    </div>
+    <div class="hud-item">
+      <span class="hud-label">のこり</span>
+      <span class="hud-qnum" id="hudQNum">10もん</span>
+    </div>
+  </div>
+
+  <!-- Energy Bar -->
+  <div class="energy-wrap">
+    <span class="energy-label">エネルギー</span>
+    <div class="energy-bar" id="energyBar" style="width:100%"></div>
+  </div>
+
+  <!-- Game Content -->
+  <div class="game-content">
+
+    <!-- Battle Field -->
+    <div class="battle-field" id="battleField">
+      <!-- Combo display -->
+      <div class="combo-display" id="comboDisplay"></div>
+
+      <!-- Hero side -->
+      <div class="hero-side">
+        <div class="hero-panel">
+          <div class="hero-label">ヒーロー</div>
+          <div class="hero-hp-bar" id="heroHP">❤️❤️❤️❤️❤️</div>
+        </div>
+        <div class="hero-emoji" id="heroEmoji"></div>
+      </div>
+
+      <!-- Action Text -->
+      <div class="action-text" id="actionText">SLASH!</div>
+
+      <!-- Enemy side -->
+      <div class="enemy-side">
+        <div class="enemy-panel">
+          <div class="enemy-name" id="enemyName">ザコ怪人A</div>
+          <div class="enemy-hp-wrap">
+            <div class="enemy-hp-bar-fill" id="enemyHPBar" style="width:100%"></div>
+          </div>
+        </div>
+        <div class="enemy-emoji" id="enemyEmoji"></div>
+      </div>
+    </div>
+
+    <!-- Problem Card -->
+    <div class="problem-card">
+      <div class="problem-eq" id="problemEq">
+        <span id="numA">3</span>
+        <span class="problem-op" id="opSign">＋</span>
+        <span id="numB">4</span>
+        <span style="color:rgba(255,255,255,0.5); font-size:0.65em; margin:0 4px;">＝</span>
+        <div class="answer-box" id="answerBox">?</div>
+      </div>
+      <div class="correct-answer-hint" id="correctHint"></div>
+    </div>
+
+    <!-- Numpad -->
+    <div class="numpad" id="numpad">
+      <button class="np-btn num" onclick="numInput('7')">7</button>
+      <button class="np-btn num" onclick="numInput('8')">8</button>
+      <button class="np-btn num" onclick="numInput('9')">9</button>
+      <button class="np-btn num" onclick="numInput('4')">4</button>
+      <button class="np-btn num" onclick="numInput('5')">5</button>
+      <button class="np-btn num" onclick="numInput('6')">6</button>
+      <button class="np-btn num" onclick="numInput('1')">1</button>
+      <button class="np-btn num" onclick="numInput('2')">2</button>
+      <button class="np-btn num" onclick="numInput('3')">3</button>
+      <button class="np-btn del" onclick="delInput()">⌫</button>
+      <button class="np-btn num" onclick="numInput('0')">0</button>
+      <button class="np-btn confirm" onclick="confirmAnswer()">✓</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== RESULT SCREEN (victory) ===== -->
+<div id="resultScreen" class="screen">
+  <div class="result-hero" id="resultHeroChar"></div>
+  <div class="result-title">ヒーロー勝利！🎉</div>
+  <div class="stars-row" id="starsRow">
+    <span class="star" id="star1">⭐</span>
+    <span class="star" id="star2">⭐</span>
+    <span class="star" id="star3">⭐</span>
+  </div>
+  <div class="result-score-big" id="resultScore">0</div>
+  <div class="result-card">
+    <div class="result-row">
+      <span class="label">🎯 せいかい</span>
+      <span class="value" id="resCorrect">0/10</span>
+    </div>
+    <div class="result-row">
+      <span class="label">🔥 さいこうコンボ</span>
+      <span class="value" id="resCombo">0</span>
+    </div>
+    <div class="result-row">
+      <span class="label">❤️ のこりHP</span>
+      <span class="value" id="resHP">0</span>
+    </div>
+    <div class="result-row">
+      <span class="label">🏆 ベストスコア</span>
+      <span class="value" id="resBest">0</span>
+    </div>
+  </div>
+  <div class="result-buttons">
+    <button class="btn-retry" onclick="retryGame()">🔄 もういちど</button>
+    <button class="btn-home" onclick="goHome()">🏠 タイトルへ</button>
+  </div>
+</div>
+
+<!-- ===== GAME OVER SCREEN ===== -->
+<div id="gameoverScreen" class="screen">
+  <div class="gameover-skull">💀</div>
+  <div class="gameover-title">ゲームオーバー...</div>
+  <div class="gameover-card">
+    <div class="gameover-score" id="gameoverScore">0てん</div>
+    <div style="text-align:center; color:#f88; font-weight:700; margin-top:6px;" id="gameoverCorrect">せいかい: 0もん</div>
+  </div>
+  <div class="result-buttons">
+    <button class="btn-retry" onclick="retryGame()">💪 もういちど！</button>
+    <button class="btn-home" onclick="goHome()">🏠 タイトルへ</button>
+  </div>
+</div>
+
+<script>
+// ===== CONSTANTS =====
+const TOTAL_Q = 10;
+const RECENT_N = 5;
+const HERO_MAX_HP = 5;
+
+const LEVELS = [
+  { id:1, name:'かんたん',   time:15 },
+  { id:2, name:'ふつう',     time:13 },
+  { id:3, name:'ちょいむず', time:12 },
+  { id:4, name:'むずかしい', time:11 },
+  { id:5, name:'たつじん',   time:10 },
+];
+
+const LEVEL_NAMES = {
+  add:    ['かんたん','ふつう','ちょいむず','むずかしい','たつじん'],
+  sub:    ['かんたん','ふつう','ちょいむず','むずかしい','たつじん'],
+  make10: ['10のなかま','20のなかま','ひきざん','50のなかま','100のなかま'],
+  rhythm: ['2ずつ','5ずつ','10ずつ','3ずつ','まぜまぜ'],
+  mult:   ['2のだん','5のだん','2〜5','3〜7','全部の段'],
+  mix:    ['かんたん','ふつう','ちょいむず','むずかしい','たつじん'],
+};
+
+const ENEMY_LIST = [
+  { name: 'ザコ怪人A',        svgType: 'weak',     hp: 1 },
+  { name: 'ザコ怪人B',        svgType: 'weak',     hp: 1 },
+  { name: 'サソリ怪人',       svgType: 'creature', hp: 1 },
+  { name: 'コウモリ怪人',     svgType: 'creature', hp: 1 },
+  { name: 'バトルロボI',      svgType: 'robot',    hp: 1 },
+  { name: 'バトルロボII',     svgType: 'robot',    hp: 1 },
+  { name: 'ドクロ怪人',       svgType: 'boss-sub', hp: 1 },
+  { name: '幹部・ダークX',    svgType: 'boss-sub', hp: 1 },
+  { name: '怪人大将',         svgType: 'boss-sub', hp: 1 },
+  { name: '大ボス・カイザー', svgType: 'boss',     hp: 1 },
+];
+
+const COMBO_ATTACKS = [
+  ['パンチ！', 'キック！', 'チョップ！'],
+  ['ダブルキック！', 'コンボ攻撃！'],
+  ['ヒーローキック！', 'スペシャルパンチ！'],
+  ['必殺技！💥'],
+];
+
+// ===== SVG CHARACTER FUNCTIONS =====
+
+function heroSVG() {
+  return `<div class="char-sprite sp-hero"></div>`;
+}
+function heroSVG_unused() {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 140" width="100" height="140">
+  <defs>
+    <filter id="heroBlueGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="heroEyeGlow" x="-80%" y="-80%" width="360%" height="360%">
+      <feGaussianBlur stdDeviation="2.5" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="heroGemGlow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="2" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <g transform="rotate(-4, 50, 70)">
+    <!-- ===== BODY ===== -->
+    <!-- Body armor base -->
+    <rect x="28" y="70" width="44" height="42" rx="6" fill="#111111"/>
+    <!-- Red armor plates (chest) -->
+    <path d="M30 72 L50 75 L70 72 L70 88 L50 92 L30 88 Z" fill="#cc0000"/>
+    <!-- V-shaped gold line on chest -->
+    <path d="M50 76 L38 90 M50 76 L62 90" stroke="#d4a017" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+    <!-- Chest center gem -->
+    <circle cx="50" cy="83" r="4" fill="#0a0a1a" stroke="#d4a017" stroke-width="1.5"/>
+    <circle cx="50" cy="83" r="2.5" fill="#cc0000" opacity="0.9"/>
+    <!-- Body armor outline -->
+    <rect x="28" y="70" width="44" height="42" rx="6" fill="none" stroke="#cc0000" stroke-width="1.5"/>
+    <!-- Panel lines on body -->
+    <line x1="35" y1="95" x2="35" y2="110" stroke="#222" stroke-width="1"/>
+    <line x1="65" y1="95" x2="65" y2="110" stroke="#222" stroke-width="1"/>
+
+    <!-- ===== SHOULDERS ===== -->
+    <!-- Left shoulder armor (red trapezoid) -->
+    <polygon points="14,70 28,70 28,80 10,78" fill="#cc0000" stroke="#d4a017" stroke-width="1"/>
+    <!-- Right shoulder armor -->
+    <polygon points="86,70 72,70 72,80 90,78" fill="#cc0000" stroke="#d4a017" stroke-width="1"/>
+
+    <!-- ===== ARMS ===== -->
+    <!-- Left arm base -->
+    <rect x="8" y="72" width="16" height="36" rx="6" fill="#111111" stroke="#cc0000" stroke-width="1"/>
+    <!-- Left arm red line -->
+    <rect x="10" y="80" width="12" height="4" rx="2" fill="#cc0000"/>
+    <!-- Right arm base -->
+    <rect x="76" y="72" width="16" height="36" rx="6" fill="#111111" stroke="#cc0000" stroke-width="1"/>
+    <!-- Right arm red line -->
+    <rect x="78" y="80" width="12" height="4" rx="2" fill="#cc0000"/>
+
+    <!-- ===== GLOVES ===== -->
+    <!-- Left glove -->
+    <rect x="9" y="104" width="14" height="10" rx="5" fill="#eeeeee"/>
+    <!-- Right glove -->
+    <rect x="77" y="104" width="14" height="10" rx="5" fill="#eeeeee"/>
+
+    <!-- ===== BELT (変身ドライバー) ===== -->
+    <!-- Belt band -->
+    <rect x="28" y="107" width="44" height="10" rx="3" fill="#cc0000"/>
+    <!-- Buckle outer ring -->
+    <circle cx="50" cy="112" r="9" fill="#1a1a1a" stroke="#d4a017" stroke-width="2"/>
+    <!-- Buckle gear spokes -->
+    <line x1="50" y1="104" x2="50" y2="106" stroke="#d4a017" stroke-width="1.5"/>
+    <line x1="50" y1="118" x2="50" y2="120" stroke="#d4a017" stroke-width="1.5"/>
+    <line x1="42" y1="112" x2="44" y2="112" stroke="#d4a017" stroke-width="1.5"/>
+    <line x1="56" y1="112" x2="58" y2="112" stroke="#d4a017" stroke-width="1.5"/>
+    <line x1="44.3" y1="106.3" x2="45.7" y2="107.7" stroke="#d4a017" stroke-width="1.2"/>
+    <line x1="54.3" y1="116.3" x2="55.7" y2="117.7" stroke="#d4a017" stroke-width="1.2"/>
+    <line x1="55.7" y1="106.3" x2="54.3" y2="107.7" stroke="#d4a017" stroke-width="1.2"/>
+    <line x1="45.7" y1="116.3" x2="44.3" y2="117.7" stroke="#d4a017" stroke-width="1.2"/>
+    <!-- Buckle inner circle decoration -->
+    <circle cx="50" cy="112" r="5" fill="#0a0a1a" stroke="#d4a017" stroke-width="1"/>
+    <!-- Buckle center red gem -->
+    <circle cx="50" cy="112" r="3" fill="#cc0000"/>
+    <circle cx="49" cy="111" r="1" fill="#ff6666" opacity="0.7"/>
+
+    <!-- ===== NECK ===== -->
+    <rect x="42" y="64" width="16" height="8" rx="3" fill="#111111"/>
+
+    <!-- ===== HELMET ===== -->
+    <!-- Helmet main body -->
+    <ellipse cx="50" cy="38" rx="28" ry="32" fill="#111111"/>
+    <!-- Helmet inner shadow line -->
+    <ellipse cx="50" cy="38" rx="28" ry="32" fill="none" stroke="#222244" stroke-width="2"/>
+
+    <!-- ===== CREST (頭頂部の金色スパイク) ===== -->
+    <polygon points="50,4 44,16 56,16" fill="#d4a017" stroke="#ffdd55" stroke-width="1.5"/>
+    <polygon points="50,6 47,15 53,15" fill="#ffdd55" opacity="0.6"/>
+
+    <!-- ===== COMPOUND EYES (複眼) ===== -->
+    <!-- Left eye glow backing -->
+    <path d="M22,33 Q28,24 38,30 Q32,38 22,37 Z" fill="#003399" opacity="0.5" filter="url(#heroEyeGlow)"/>
+    <!-- Left eye -->
+    <path d="M22,33 Q28,24 38,30 Q32,38 22,37 Z" fill="#00ccff" filter="url(#heroBlueGlow)"/>
+    <!-- Left eye highlight -->
+    <ellipse cx="28" cy="30" rx="4" ry="2.5" fill="#88eeff" opacity="0.7" transform="rotate(-20,28,30)"/>
+    <!-- Right eye glow backing -->
+    <path d="M78,33 Q72,24 62,30 Q68,38 78,37 Z" fill="#003399" opacity="0.5" filter="url(#heroEyeGlow)"/>
+    <!-- Right eye -->
+    <path d="M78,33 Q72,24 62,30 Q68,38 78,37 Z" fill="#00ccff" filter="url(#heroBlueGlow)"/>
+    <!-- Right eye highlight -->
+    <ellipse cx="72" cy="30" rx="4" ry="2.5" fill="#88eeff" opacity="0.7" transform="rotate(20,72,30)"/>
+
+    <!-- ===== FOREHEAD GEM (額のダイヤモンド) ===== -->
+    <polygon points="50,20 54,26 50,32 46,26" fill="#0055ff" stroke="#00aaff" stroke-width="1" filter="url(#heroGemGlow)"/>
+    <polygon points="50,22 53,26 50,30 47,26" fill="#44aaff" opacity="0.6"/>
+
+    <!-- ===== HELMET DECORATION ===== -->
+    <!-- Red line decoration left -->
+    <path d="M24,30 Q22,38 24,46" stroke="#cc0000" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <!-- Red line decoration right -->
+    <path d="M76,30 Q78,38 76,46" stroke="#cc0000" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <!-- Gold bottom line of helmet -->
+    <path d="M24,62 Q50,68 76,62" stroke="#d4a017" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <!-- Helmet center ridge -->
+    <line x1="50" y1="8" x2="50" y2="62" stroke="#333366" stroke-width="1" opacity="0.6"/>
+  </g>
+</svg>`;
+}
+
+function enemySVG(type) {
+  const cls = {
+    'weak':     'sp-weak',
+    'creature': 'sp-creature',
+    'robot':    'sp-robot',
+    'boss-sub': 'sp-boss-sub',
+    'boss':     'sp-boss',
+  }[type] || 'sp-weak';
+  return `<div class="char-sprite ${cls}"></div>`;
+}
+function enemySVG_unused(type) {
+  switch (type) {
+    case 'weak': return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 100" width="80" height="100">
+  <defs>
+    <filter id="weakGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="2" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="weakEyeGlow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="2" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <g filter="url(#weakGlow)">
+    <!-- Body (dark purple rounded) -->
+    <ellipse cx="40" cy="68" rx="22" ry="22" fill="#2d1b4e"/>
+    <ellipse cx="40" cy="68" rx="22" ry="22" fill="none" stroke="#5a2d8a" stroke-width="1.5"/>
+    <!-- Head -->
+    <ellipse cx="40" cy="34" rx="20" ry="22" fill="#3a1f60"/>
+    <ellipse cx="40" cy="34" rx="20" ry="22" fill="none" stroke="#5a2d8a" stroke-width="1.5"/>
+    <!-- Left horn (red) -->
+    <polygon points="28,16 24,4 32,14" fill="#cc0000" stroke="#ff4444" stroke-width="1"/>
+    <!-- Right horn (red) -->
+    <polygon points="52,16 48,14 56,4" fill="#cc0000" stroke="#ff4444" stroke-width="1"/>
+    <!-- Left eye (red glowing) -->
+    <ellipse cx="31" cy="30" rx="5" ry="6" fill="#0a0010" stroke="#ff0000" stroke-width="1"/>
+    <ellipse cx="31" cy="30" rx="4" ry="5" fill="#ff0000" filter="url(#weakEyeGlow)" opacity="0.9"/>
+    <ellipse cx="31" cy="29" rx="2" ry="2" fill="#ff8888" opacity="0.6"/>
+    <!-- Right eye (red glowing) -->
+    <ellipse cx="49" cy="30" rx="5" ry="6" fill="#0a0010" stroke="#ff0000" stroke-width="1"/>
+    <ellipse cx="49" cy="30" rx="4" ry="5" fill="#ff0000" filter="url(#weakEyeGlow)" opacity="0.9"/>
+    <ellipse cx="49" cy="29" rx="2" ry="2" fill="#ff8888" opacity="0.6"/>
+    <!-- Mouth -->
+    <path d="M30 44 Q40 50 50 44" stroke="#331133" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <!-- Fangs -->
+    <polygon points="34,46 32,54 36,50" fill="#ddddcc"/>
+    <polygon points="46,46 44,50 48,54" fill="#ddddcc"/>
+    <!-- Left arm -->
+    <path d="M18 62 Q10 56 8 46" stroke="#2d1b4e" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="M18 62 Q10 56 8 46" stroke="#5a2d8a" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <!-- Right arm -->
+    <path d="M62 62 Q70 56 72 46" stroke="#2d1b4e" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <path d="M62 62 Q70 56 72 46" stroke="#5a2d8a" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <!-- Legs -->
+    <rect x="28" y="87" width="10" height="12" rx="4" fill="#2d1b4e" stroke="#5a2d8a" stroke-width="1"/>
+    <rect x="42" y="87" width="10" height="12" rx="4" fill="#2d1b4e" stroke="#5a2d8a" stroke-width="1"/>
+  </g>
+</svg>`;
+
+    case 'creature': return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 110" width="90" height="110">
+  <defs>
+    <filter id="creatureGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="2" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="creatureEyeGlow" x="-80%" y="-80%" width="360%" height="360%">
+      <feGaussianBlur stdDeviation="2" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <g filter="url(#creatureGlow)">
+    <!-- Tail -->
+    <path d="M68 90 Q82 88 86 100" stroke="#0d4a1a" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <path d="M68 90 Q82 88 86 100" stroke="#1a7a2e" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <!-- Body (thick reptilian) -->
+    <ellipse cx="45" cy="76" rx="30" ry="26" fill="#1a7a2e"/>
+    <ellipse cx="45" cy="76" rx="30" ry="26" fill="none" stroke="#2db84a" stroke-width="1.5"/>
+    <!-- Back spikes -->
+    <polygon points="26,58 20,42 30,56" fill="#0d4a1a" stroke="#1a7a2e" stroke-width="1"/>
+    <polygon points="35,52 32,34 40,50" fill="#0d4a1a" stroke="#1a7a2e" stroke-width="1"/>
+    <polygon points="45,50 45,30 50,49" fill="#0d4a1a" stroke="#1a7a2e" stroke-width="1"/>
+    <polygon points="55,52 58,34 62,50" fill="#0d4a1a" stroke="#1a7a2e" stroke-width="1"/>
+    <!-- Head (large crocodilian) -->
+    <path d="M14 44 Q12 24 45 20 Q78 24 76 44 L78 58 Q78 66 45 68 Q12 66 12 58 Z" fill="#1a7a2e"/>
+    <path d="M14 44 Q12 24 45 20 Q78 24 76 44 L78 58 Q78 66 45 68 Q12 66 12 58 Z"
+          fill="none" stroke="#2db84a" stroke-width="1.5"/>
+    <!-- Lower jaw -->
+    <path d="M16 56 Q45 64 74 56 L74 66 Q45 76 16 66 Z" fill="#0d4a1a" stroke="#1a7a2e" stroke-width="1"/>
+    <!-- Left eye (orange slit) -->
+    <ellipse cx="28" cy="40" rx="7" ry="8" fill="#0a0a00" stroke="#ff8800" stroke-width="1.5"/>
+    <ellipse cx="28" cy="40" rx="5" ry="6" fill="#ff8800" filter="url(#creatureEyeGlow)" opacity="0.9"/>
+    <rect x="26" y="37" width="4" height="6" rx="1" fill="#000" opacity="0.8"/>
+    <!-- Right eye (orange slit) -->
+    <ellipse cx="62" cy="40" rx="7" ry="8" fill="#0a0a00" stroke="#ff8800" stroke-width="1.5"/>
+    <ellipse cx="62" cy="40" rx="5" ry="6" fill="#ff8800" filter="url(#creatureEyeGlow)" opacity="0.9"/>
+    <rect x="60" y="37" width="4" height="6" rx="1" fill="#000" opacity="0.8"/>
+    <!-- Upper fangs -->
+    <polygon points="30,64 27,76 33,68" fill="#e8e8d0"/>
+    <polygon points="40,66 37,80 43,70" fill="#e8e8d0"/>
+    <polygon points="50,66 47,70 53,80" fill="#e8e8d0"/>
+    <polygon points="60,64 57,68 63,76" fill="#e8e8d0"/>
+    <!-- Lower fangs -->
+    <polygon points="34,68 31,60 37,64" fill="#ccccb0"/>
+    <polygon points="56,68 53,64 59,60" fill="#ccccb0"/>
+    <!-- Front clawed arms -->
+    <path d="M14 72 Q6 66 4 54" stroke="#0d4a1a" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <path d="M14 72 Q6 66 4 54" stroke="#1a7a2e" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <!-- Left claws -->
+    <line x1="4" y1="54" x2="0" y2="48" stroke="#2db84a" stroke-width="2" stroke-linecap="round"/>
+    <line x1="4" y1="54" x2="2" y2="47" stroke="#2db84a" stroke-width="2" stroke-linecap="round"/>
+    <line x1="4" y1="54" x2="8" y2="46" stroke="#2db84a" stroke-width="2" stroke-linecap="round"/>
+    <path d="M76 72 Q84 66 86 54" stroke="#0d4a1a" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <path d="M76 72 Q84 66 86 54" stroke="#1a7a2e" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <!-- Right claws -->
+    <line x1="86" y1="54" x2="90" y2="48" stroke="#2db84a" stroke-width="2" stroke-linecap="round"/>
+    <line x1="86" y1="54" x2="88" y2="47" stroke="#2db84a" stroke-width="2" stroke-linecap="round"/>
+    <line x1="86" y1="54" x2="82" y2="46" stroke="#2db84a" stroke-width="2" stroke-linecap="round"/>
+    <!-- Legs -->
+    <rect x="28" y="98" width="14" height="12" rx="4" fill="#0d4a1a" stroke="#1a7a2e" stroke-width="1"/>
+    <rect x="48" y="98" width="14" height="12" rx="4" fill="#0d4a1a" stroke="#1a7a2e" stroke-width="1"/>
+  </g>
+</svg>`;
+
+    case 'robot': return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 110" width="80" height="110">
+  <defs>
+    <filter id="robotGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="2" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="robotVisorGlow" x="-60%" y="-80%" width="320%" height="360%">
+      <feGaussianBlur stdDeviation="2.5" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="robotCoreGlow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <g filter="url(#robotGlow)">
+    <!-- Antenna left -->
+    <rect x="28" y="2" width="3" height="12" rx="1.5" fill="#555566"/>
+    <circle cx="29.5" cy="2" r="2.5" fill="#cc0000" filter="url(#robotVisorGlow)"/>
+    <!-- Antenna right -->
+    <rect x="49" y="2" width="3" height="12" rx="1.5" fill="#555566"/>
+    <circle cx="50.5" cy="2" r="2.5" fill="#cc0000" filter="url(#robotVisorGlow)"/>
+    <!-- Head (square, dark) -->
+    <rect x="12" y="12" width="56" height="40" rx="5" fill="#2a2a3a"/>
+    <rect x="12" y="12" width="56" height="40" rx="5" fill="none" stroke="#555566" stroke-width="1.5"/>
+    <!-- Side panels (ears) -->
+    <rect x="6" y="18" width="8" height="22" rx="3" fill="#1e1e2e" stroke="#444455" stroke-width="1"/>
+    <rect x="66" y="18" width="8" height="22" rx="3" fill="#1e1e2e" stroke="#444455" stroke-width="1"/>
+    <!-- Red visor (horizontal, glowing) -->
+    <rect x="16" y="24" width="48" height="14" rx="4" fill="#880000"/>
+    <rect x="16" y="24" width="48" height="14" rx="4" fill="#cc0000" opacity="0.7" filter="url(#robotVisorGlow)"/>
+    <rect x="18" y="26" width="44" height="5" rx="2" fill="#ff4444" opacity="0.5"/>
+    <rect x="16" y="24" width="48" height="14" rx="4" fill="none" stroke="#ff2222" stroke-width="1"/>
+    <!-- Mouth grill -->
+    <rect x="20" y="42" width="40" height="8" rx="3" fill="#1a1a2a"/>
+    <line x1="26" y1="42" x2="26" y2="50" stroke="#2a2a3a" stroke-width="1.5"/>
+    <line x1="32" y1="42" x2="32" y2="50" stroke="#2a2a3a" stroke-width="1.5"/>
+    <line x1="38" y1="42" x2="38" y2="50" stroke="#2a2a3a" stroke-width="1.5"/>
+    <line x1="44" y1="42" x2="44" y2="50" stroke="#2a2a3a" stroke-width="1.5"/>
+    <line x1="50" y1="42" x2="50" y2="50" stroke="#2a2a3a" stroke-width="1.5"/>
+    <line x1="56" y1="42" x2="56" y2="50" stroke="#2a2a3a" stroke-width="1.5"/>
+    <!-- Neck -->
+    <rect x="30" y="51" width="20" height="7" rx="3" fill="#1a1a2a"/>
+    <!-- Body (panel-lined, angular) -->
+    <rect x="10" y="57" width="60" height="40" rx="4" fill="#2a2a3a"/>
+    <rect x="10" y="57" width="60" height="40" rx="4" fill="none" stroke="#555566" stroke-width="1.5"/>
+    <!-- Body panel lines -->
+    <line x1="10" y1="68" x2="70" y2="68" stroke="#3a3a4a" stroke-width="1"/>
+    <line x1="40" y1="57" x2="40" y2="97" stroke="#3a3a4a" stroke-width="1"/>
+    <!-- Left chest panel -->
+    <rect x="14" y="58" width="20" height="10" rx="2" fill="#242434" stroke="#444455" stroke-width="1"/>
+    <!-- Right chest panel -->
+    <rect x="46" y="58" width="20" height="10" rx="2" fill="#242434" stroke="#444455" stroke-width="1"/>
+    <!-- Energy core (red, glowing) -->
+    <circle cx="40" cy="80" r="8" fill="#0a0a1a" stroke="#cc0000" stroke-width="1.5"/>
+    <circle cx="40" cy="80" r="6" fill="#cc0000" filter="url(#robotCoreGlow)" opacity="0.9"/>
+    <circle cx="40" cy="80" r="3" fill="#ff6666"/>
+    <circle cx="38.5" cy="78.5" r="1.2" fill="#fff" opacity="0.6"/>
+    <!-- Angular shoulders -->
+    <polygon points="0,57 10,57 10,72 2,68" fill="#222232" stroke="#444455" stroke-width="1"/>
+    <polygon points="80,57 70,57 70,72 78,68" fill="#222232" stroke="#444455" stroke-width="1"/>
+    <!-- Left arm -->
+    <rect x="0" y="60" width="12" height="32" rx="4" fill="#2a2a3a" stroke="#555566" stroke-width="1"/>
+    <rect x="1" y="70" width="10" height="5" rx="2" fill="#3a3a4a"/>
+    <!-- Right arm -->
+    <rect x="68" y="60" width="12" height="32" rx="4" fill="#2a2a3a" stroke="#555566" stroke-width="1"/>
+    <rect x="69" y="70" width="10" height="5" rx="2" fill="#3a3a4a"/>
+    <!-- Legs -->
+    <rect x="17" y="95" width="18" height="14" rx="4" fill="#1e1e2e" stroke="#444455" stroke-width="1"/>
+    <rect x="45" y="95" width="18" height="14" rx="4" fill="#1e1e2e" stroke="#444455" stroke-width="1"/>
+  </g>
+</svg>`;
+
+    case 'boss-sub': return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 115" width="90" height="115">
+  <defs>
+    <filter id="bossSubGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="2.5" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="bossSubEyeGlow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="bossSubAuraGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <g filter="url(#bossSubGlow)">
+    <!-- Dark aura (behind everything) -->
+    <ellipse cx="45" cy="60" rx="40" ry="50" fill="#1a0028" opacity="0.4" filter="url(#bossSubAuraGlow)"/>
+    <!-- Cape/wings left -->
+    <path d="M18 48 Q4 64 6 100 L20 92 Q14 72 26 58 Z" fill="#120020" stroke="#4a0a6e" stroke-width="1.5"/>
+    <!-- Cape/wings right -->
+    <path d="M72 48 Q86 64 84 100 L70 92 Q76 72 64 58 Z" fill="#120020" stroke="#4a0a6e" stroke-width="1.5"/>
+    <!-- Shoulder spines left -->
+    <polygon points="18,52 8,38 22,50" fill="#3a006e" stroke="#7700cc" stroke-width="1"/>
+    <polygon points="14,62 2,52 18,60" fill="#3a006e" stroke="#7700cc" stroke-width="1"/>
+    <!-- Shoulder spines right -->
+    <polygon points="72,52 82,38 68,50" fill="#3a006e" stroke="#7700cc" stroke-width="1"/>
+    <polygon points="76,62 88,52 72,60" fill="#3a006e" stroke="#7700cc" stroke-width="1"/>
+    <!-- Body (armored, dark) -->
+    <path d="M20 56 Q18 52 22 50 L68 50 Q72 52 70 56 L72 96 Q72 102 68 102 L22 102 Q18 102 18 96 Z" fill="#1a0028"/>
+    <path d="M20 56 Q18 52 22 50 L68 50 Q72 52 70 56 L72 96 Q72 102 68 102 L22 102 Q18 102 18 96 Z"
+          fill="none" stroke="#5500aa" stroke-width="2"/>
+    <!-- Armor plate chest -->
+    <path d="M22 56 L45 60 L68 56 L68 74 L45 80 L22 74 Z" fill="#220033" stroke="#7700cc" stroke-width="1"/>
+    <!-- Chest dark core -->
+    <circle cx="45" cy="68" r="6" fill="#0a0015" stroke="#8800dd" stroke-width="1.5"/>
+    <circle cx="45" cy="68" r="4" fill="#6600aa" filter="url(#bossSubEyeGlow)" opacity="0.8"/>
+    <circle cx="45" cy="68" r="2" fill="#cc00ff" opacity="0.9"/>
+    <!-- Head (large, dark) -->
+    <ellipse cx="45" cy="30" rx="22" ry="24" fill="#1a0028"/>
+    <ellipse cx="45" cy="30" rx="22" ry="24" fill="none" stroke="#5500aa" stroke-width="2"/>
+    <!-- Eyes (4 eyes, different sizes) -->
+    <!-- Main eye center-left -->
+    <ellipse cx="38" cy="28" rx="7" ry="8" fill="#0a0010" stroke="#cc0000" stroke-width="1.5"/>
+    <ellipse cx="38" cy="28" rx="5" ry="6" fill="#cc0000" filter="url(#bossSubEyeGlow)" opacity="0.95"/>
+    <ellipse cx="38" cy="28" rx="2.5" ry="3" fill="#ff4444"/>
+    <!-- Main eye center-right -->
+    <ellipse cx="52" cy="28" rx="7" ry="8" fill="#0a0010" stroke="#cc0000" stroke-width="1.5"/>
+    <ellipse cx="52" cy="28" rx="5" ry="6" fill="#cc0000" filter="url(#bossSubEyeGlow)" opacity="0.95"/>
+    <ellipse cx="52" cy="28" rx="2.5" ry="3" fill="#ff4444"/>
+    <!-- Small eye left -->
+    <ellipse cx="28" cy="32" rx="4" ry="4.5" fill="#0a0010" stroke="#990000" stroke-width="1"/>
+    <ellipse cx="28" cy="32" rx="3" ry="3.5" fill="#990000" opacity="0.9"/>
+    <!-- Small eye right -->
+    <ellipse cx="62" cy="32" rx="4" ry="4.5" fill="#0a0010" stroke="#990000" stroke-width="1"/>
+    <ellipse cx="62" cy="32" rx="3" ry="3.5" fill="#990000" opacity="0.9"/>
+    <!-- Mouth (fangs-heavy) -->
+    <path d="M28 44 Q45 52 62 44 L60 50 Q45 58 30 50 Z" fill="#110018" stroke="#5500aa" stroke-width="1"/>
+    <polygon points="33,50 30,58 36,54" fill="#ddddcc"/>
+    <polygon points="40,52 37,62 43,56" fill="#ddddcc"/>
+    <polygon points="50,52 47,56 53,62" fill="#ddddcc"/>
+    <polygon points="57,50 54,54 60,58" fill="#ddddcc"/>
+    <!-- Arms -->
+    <path d="M20 68 Q10 62 8 50" stroke="#1a0028" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <path d="M20 68 Q10 62 8 50" stroke="#5500aa" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M70 68 Q80 62 82 50" stroke="#1a0028" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <path d="M70 68 Q80 62 82 50" stroke="#5500aa" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <!-- Legs -->
+    <rect x="30" y="100" width="14" height="14" rx="4" fill="#1a0028" stroke="#5500aa" stroke-width="1"/>
+    <rect x="46" y="100" width="14" height="14" rx="4" fill="#1a0028" stroke="#5500aa" stroke-width="1"/>
+  </g>
+</svg>`;
+
+    case 'boss': return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 130" width="110" height="130">
+  <defs>
+    <filter id="bossGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3.5" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="bossEyeGlow" x="-80%" y="-80%" width="360%" height="360%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="bossAuraGlow" x="-60%" y="-60%" width="320%" height="320%">
+      <feGaussianBlur stdDeviation="6" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <g filter="url(#bossGlow)">
+    <!-- Red aura (outermost) -->
+    <ellipse cx="55" cy="72" rx="48" ry="55" fill="#3a0000" opacity="0.35" filter="url(#bossAuraGlow)"/>
+    <!-- Mantle/Cape left -->
+    <path d="M18 62 Q2 80 4 122 L22 112 Q14 88 26 70 Z" fill="#200000" stroke="#880000" stroke-width="1.5"/>
+    <!-- Mantle/Cape right -->
+    <path d="M92 62 Q108 80 106 122 L88 112 Q96 88 84 70 Z" fill="#200000" stroke="#880000" stroke-width="1.5"/>
+    <!-- Crown spikes (5 本) -->
+    <polygon points="55,4 50,18 60,18" fill="#3a0000" stroke="#d4a017" stroke-width="2"/>
+    <polygon points="38,8 32,22 44,20" fill="#3a0000" stroke="#d4a017" stroke-width="1.5"/>
+    <polygon points="72,8 78,22 66,20" fill="#3a0000" stroke="#d4a017" stroke-width="1.5"/>
+    <polygon points="24,18 18,32 32,28" fill="#2a0000" stroke="#d4a017" stroke-width="1.5"/>
+    <polygon points="86,18 92,32 78,28" fill="#2a0000" stroke="#d4a017" stroke-width="1.5"/>
+    <!-- Head (large, skull-like) -->
+    <ellipse cx="55" cy="50" rx="34" ry="32" fill="#220000"/>
+    <ellipse cx="55" cy="50" rx="34" ry="32" fill="none" stroke="#d4a017" stroke-width="2.5"/>
+    <!-- Skull brow ridges -->
+    <path d="M24 38 Q55 30 86 38" stroke="#d4a017" stroke-width="2" fill="none"/>
+    <!-- Cheekbone lines -->
+    <path d="M24 50 Q30 54 36 52" stroke="#d4a017" stroke-width="1.5" fill="none" opacity="0.7"/>
+    <path d="M86 50 Q80 54 74 52" stroke="#d4a017" stroke-width="1.5" fill="none" opacity="0.7"/>
+    <!-- Three large glowing red eyes -->
+    <!-- Left eye -->
+    <ellipse cx="36" cy="46" rx="8" ry="9" fill="#0a0000" stroke="#ff2200" stroke-width="2"/>
+    <ellipse cx="36" cy="46" rx="6" ry="7" fill="#ff2200" filter="url(#bossEyeGlow)" opacity="0.95"/>
+    <ellipse cx="36" cy="46" rx="3" ry="3.5" fill="#ffaa00"/>
+    <ellipse cx="34.5" cy="44.5" rx="1.5" ry="1.5" fill="#fff" opacity="0.5"/>
+    <!-- Center eye (larger) -->
+    <ellipse cx="55" cy="42" rx="10" ry="11" fill="#0a0000" stroke="#ff2200" stroke-width="2.5"/>
+    <ellipse cx="55" cy="42" rx="8" ry="9" fill="#ff1100" filter="url(#bossEyeGlow)" opacity="0.95"/>
+    <ellipse cx="55" cy="42" rx="4" ry="4.5" fill="#ffcc00"/>
+    <ellipse cx="53" cy="40" rx="2" ry="2" fill="#fff" opacity="0.5"/>
+    <!-- Right eye -->
+    <ellipse cx="74" cy="46" rx="8" ry="9" fill="#0a0000" stroke="#ff2200" stroke-width="2"/>
+    <ellipse cx="74" cy="46" rx="6" ry="7" fill="#ff2200" filter="url(#bossEyeGlow)" opacity="0.95"/>
+    <ellipse cx="74" cy="46" rx="3" ry="3.5" fill="#ffaa00"/>
+    <ellipse cx="72.5" cy="44.5" rx="1.5" ry="1.5" fill="#fff" opacity="0.5"/>
+    <!-- Jaw / skull lower face -->
+    <path d="M26 62 Q55 72 84 62 L82 76 Q55 88 28 76 Z" fill="#330000" stroke="#d4a017" stroke-width="1.5"/>
+    <!-- Fangs (multiple) -->
+    <polygon points="36,76 32,90 40,80" fill="#e8e8d0"/>
+    <polygon points="46,78 42,94 50,84" fill="#e8e8d0"/>
+    <polygon points="55,80 51,98 59,86" fill="#e8e8d0"/>
+    <polygon points="64,78 60,84 68,94" fill="#e8e8d0"/>
+    <polygon points="74,76 70,80 78,90" fill="#e8e8d0"/>
+    <!-- Body (massive armored) -->
+    <path d="M18 82 Q16 78 20 76 L90 76 Q94 78 92 82 L94 118 Q94 124 90 124 L20 124 Q16 124 16 118 Z"
+          fill="#1a0000"/>
+    <path d="M18 82 Q16 78 20 76 L90 76 Q94 78 92 82 L94 118 Q94 124 90 124 L20 124 Q16 124 16 118 Z"
+          fill="none" stroke="#d4a017" stroke-width="2.5"/>
+    <!-- Chest armor plate -->
+    <path d="M22 82 L55 86 L88 82 L88 102 L55 108 L22 102 Z" fill="#2a0000" stroke="#d4a017" stroke-width="1.5"/>
+    <!-- Gold V-line on chest -->
+    <path d="M55 86 L36 108 M55 86 L74 108" stroke="#d4a017" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <!-- Chest center dark orb -->
+    <circle cx="55" cy="96" r="10" fill="#0a0000" stroke="#d4a017" stroke-width="2"/>
+    <circle cx="55" cy="96" r="7" fill="#cc0000" filter="url(#bossEyeGlow)"/>
+    <circle cx="55" cy="96" r="4" fill="#ff4400"/>
+    <circle cx="53" cy="94" r="1.5" fill="#ffcc00" opacity="0.8"/>
+    <!-- Belt -->
+    <rect x="16" y="116" width="78" height="12" rx="4" fill="#550000"/>
+    <rect x="16" y="116" width="78" height="12" rx="4" fill="none" stroke="#d4a017" stroke-width="1.5"/>
+    <circle cx="55" cy="122" r="8" fill="#d4a017" stroke="#ffdd55" stroke-width="1.5"/>
+    <circle cx="55" cy="122" r="5" fill="#3a0000"/>
+    <circle cx="55" cy="122" r="2.5" fill="#cc0000"/>
+    <!-- Left arm (huge, armored) -->
+    <rect x="2" y="80" width="18" height="44" rx="6" fill="#220000" stroke="#d4a017" stroke-width="1.5"/>
+    <rect x="4" y="94" width="14" height="7" rx="3" fill="#330000" stroke="#d4a017" stroke-width="1"/>
+    <!-- Right arm (huge, armored) -->
+    <rect x="90" y="80" width="18" height="44" rx="6" fill="#220000" stroke="#d4a017" stroke-width="1.5"/>
+    <rect x="92" y="94" width="14" height="7" rx="3" fill="#330000" stroke="#d4a017" stroke-width="1"/>
+    <!-- Legs -->
+    <rect x="22" y="122" width="26" height="18" rx="6" fill="#220000" stroke="#d4a017" stroke-width="1.5"/>
+    <rect x="62" y="122" width="26" height="18" rx="6" fill="#220000" stroke="#d4a017" stroke-width="1.5"/>
+    <!-- Aura wisps -->
+    <path d="M8 82 Q2 68 8 54" stroke="#cc0000" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.5" filter="url(#bossEyeGlow)"/>
+    <path d="M102 82 Q108 68 102 54" stroke="#cc0000" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.5" filter="url(#bossEyeGlow)"/>
+    <path d="M12 92 Q4 80 10 66" stroke="#880000" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.4"/>
+    <path d="M98 92 Q106 80 100 66" stroke="#880000" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.4"/>
+  </g>
+</svg>`;
+
+    default: return enemySVG('weak');
+  }
+}
+
+// ===== STATE =====
+let state = {};
+let timerInterval = null;
+let currentMode = 'mix';
+let autoSubmitTimer = null;
+
+// ===== UTILS =====
+const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+const $ = id => document.getElementById(id);
+
+// ===== BEST SCORE =====
+function getBestKey(mode) { return `heroBest_${mode}`; }
+function getBest(mode) { return parseInt(localStorage.getItem(getBestKey(mode)) || '0', 10); }
+function setBest(mode, val) { localStorage.setItem(getBestKey(mode), val); }
+
+function updateBestBadge() {
+  const best = Math.max(getBest('add'), getBest('sub'), getBest('mix'), getBest('make10'), getBest('rhythm'), getBest('mult'));
+  $('bestBadge').textContent = `ベストスコア: ${best.toLocaleString()}てん`;
+}
+
+// ===== SCREEN =====
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $(id).classList.add('active');
+}
+
+// ===== PROBLEM GENERATION =====
+function makeDisplayHTML(type, prob) {
+  const eqSign = `<span style="color:#888;font-size:0.7em">＝</span>`;
+  const ansBox = `<div class="answer-box" id="answerBox">?</div>`;
+  if (type === 'standard' || type === 'mult') {
+    const opDisp = prob.op === '+' ? '＋' : prob.op === '-' ? '－' : '×';
+    return `${prob.a} <span class="problem-op">${opDisp}</span> ${prob.b} ${eqSign} ${ansBox}`;
+  }
+  if (type === 'make10') {
+    const known = prob.knownNum;
+    const target = prob.target;
+    const opDisp = prob.op === '+' ? '＋' : '－';
+    if (prob.op === '-') {
+      // □ - known = target  →  answerBox - known = target
+      return `${ansBox} <span class="problem-op">${opDisp}</span> ${known} ${eqSign} ${target}`;
+    }
+    if (prob.knownPos === 'right') {
+      return `${ansBox} <span class="problem-op">${opDisp}</span> ${known} ${eqSign} ${target}`;
+    } else {
+      return `${known} <span class="problem-op">${opDisp}</span> ${ansBox} ${eqSign} ${target}`;
+    }
+  }
+  if (type === 'sequence') {
+    const sep = `<span class="seq-sep">,</span>`;
+    return prob.seq.map((v, i) =>
+      (i === prob.blankIdx ? ansBox : String(v)) + (i < prob.seq.length - 1 ? sep : '')
+    ).join(' ');
+  }
+  return ansBox;
+}
+
+function generateAdd(level) {
+  let a, b, attempts = 0;
+  while (attempts++ < 200) {
+    switch (level) {
+      case 1: a=rand(1,8); b=rand(1,9-a); if(a+b<=9&&a>=1&&b>=1) { const op='+'; return {type:'standard',a,b,op,ans:a+b,displayHTML:makeDisplayHTML('standard',{a,b,op})}; } break;
+      case 2: a=rand(2,9); b=rand(Math.max(1,10-a),9); if(a+b>=10&&a+b<=18&&b>=1) { const op='+'; return {type:'standard',a,b,op,ans:a+b,displayHTML:makeDisplayHTML('standard',{a,b,op})}; } break;
+      case 3: a=rand(10,89); b=rand(1,9); if((a%10)+b<=9&&a+b<=99) { const op='+'; return {type:'standard',a,b,op,ans:a+b,displayHTML:makeDisplayHTML('standard',{a,b,op})}; } break;
+      case 4: a=rand(11,89); b=rand(1,9); if((a%10)+b>=10&&a+b<=99) { const op='+'; return {type:'standard',a,b,op,ans:a+b,displayHTML:makeDisplayHTML('standard',{a,b,op})}; } break;
+      case 5: a=rand(10,89); b=rand(10,99-a); if(b>=10&&a+b<=99) { const op='+'; return {type:'standard',a,b,op,ans:a+b,displayHTML:makeDisplayHTML('standard',{a,b,op})}; } break;
+    }
+  }
+  return {type:'standard',a:3,b:2,op:'+',ans:5,displayHTML:makeDisplayHTML('standard',{a:3,b:2,op:'+'})};
+}
+
+function generateSub(level) {
+  let a, b, attempts = 0;
+  while (attempts++ < 200) {
+    switch (level) {
+      case 1: b=rand(1,7); a=rand(b+1,9); if(a-b>=1&&(a%10)>=(b%10)) { const op='-'; return {type:'standard',a,b,op,ans:a-b,displayHTML:makeDisplayHTML('standard',{a,b,op})}; } break;
+      case 2: b=rand(1,9); a=rand(10,18); if(a>b&&(a%10)<b) { const op='-'; return {type:'standard',a,b,op,ans:a-b,displayHTML:makeDisplayHTML('standard',{a,b,op})}; } break;
+      case 3: a=rand(11,99); b=rand(1,9); if((a%10)>=b&&a-b>=1) { const op='-'; return {type:'standard',a,b,op,ans:a-b,displayHTML:makeDisplayHTML('standard',{a,b,op})}; } break;
+      case 4: a=rand(11,99); b=rand(1,9); if((a%10)<b&&a-b>=1) { const op='-'; return {type:'standard',a,b,op,ans:a-b,displayHTML:makeDisplayHTML('standard',{a,b,op})}; } break;
+      case 5: b=rand(10,88); a=rand(b+1,99); if(a-b>=1) { const op='-'; return {type:'standard',a,b,op,ans:a-b,displayHTML:makeDisplayHTML('standard',{a,b,op})}; } break;
+    }
+  }
+  return {type:'standard',a:9,b:4,op:'-',ans:5,displayHTML:makeDisplayHTML('standard',{a:9,b:4,op:'-'})};
+}
+
+function generateMake10(level) {
+  let knownNum, ans, target, op, knownPos;
+  switch (level) {
+    case 1: target=10; op='+'; knownNum=rand(1,9); ans=target-knownNum; knownPos=Math.random()<0.5?'left':'right'; break;
+    case 2: target=20; op='+'; knownNum=rand(1,19); ans=target-knownNum; knownPos=Math.random()<0.5?'left':'right'; break;
+    case 3: target=10; op='-'; knownNum=rand(1,9); ans=knownNum+target; break; // ans - knownNum = target
+    case 4: target=50; op='+'; knownNum=rand(5,45); knownNum=Math.round(knownNum/5)*5; ans=target-knownNum; knownPos=Math.random()<0.5?'left':'right'; break;
+    case 5: target=100; op='+'; knownNum=rand(10,90); knownNum=Math.round(knownNum/10)*10; ans=target-knownNum; knownPos=Math.random()<0.5?'left':'right'; break;
+  }
+  const prob = {type:'make10', knownNum, knownPos, target, op, ans};
+  prob.displayHTML = makeDisplayHTML('make10', prob);
+  return prob;
+}
+
+function generateRhythm(level) {
+  let step, start, count = 5;
+  switch (level) {
+    case 1: step=2; start=rand(1,3)*2; break;
+    case 2: step=5; start=rand(1,4)*5; break;
+    case 3: step=10; start=rand(1,4)*10; break;
+    case 4: step=3; start=rand(1,4)*3; break;
+    case 5: step=rand(2,6); start=rand(1,3)*step; break;
+  }
+  const seq = [];
+  for (let i = 0; i < count; i++) seq.push(start + i * step);
+  const blankIdx = rand(1, 3);
+  const ans = seq[blankIdx];
+  const prob = {type:'sequence', seq, blankIdx, ans};
+  prob.displayHTML = makeDisplayHTML('sequence', prob);
+  return prob;
+}
+
+function generateMult(level) {
+  let tableMin, tableMax;
+  switch (level) {
+    case 1: tableMin=2; tableMax=2; break;
+    case 2: tableMin=5; tableMax=5; break;
+    case 3: tableMin=2; tableMax=5; break;
+    case 4: tableMin=3; tableMax=7; break;
+    case 5: tableMin=2; tableMax=9; break;
+  }
+  const a = rand(tableMin, tableMax);
+  const b = rand(1, 9);
+  const op = '×';
+  return {type:'mult', a, b, op, ans:a*b, displayHTML:makeDisplayHTML('mult',{a,b,op})};
+}
+
+function generateProblem(mode, level) {
+  if (mode === 'mix') {
+    const modes = ['add','sub','make10','rhythm','mult'];
+    mode = modes[rand(0, modes.length-1)];
+  }
+  switch (mode) {
+    case 'add':    return generateAdd(level);
+    case 'sub':    return generateSub(level);
+    case 'make10': return generateMake10(level);
+    case 'rhythm': return generateRhythm(level);
+    case 'mult':   return generateMult(level);
+    default:       return generateAdd(level);
+  }
+}
+
+// ===== START GAME =====
+function startGame(mode) {
+  currentMode = mode;
+  state = {
+    mode,
+    level: 1,
+    score: 0,
+    qIdx: 0,
+    correctCount: 0,
+    combo: 0,
+    maxCombo: 0,
+    recentResults: [],
+    currentInput: '',
+    currentProblem: null,
+    answerLocked: false,
+    timerPct: 100,
+    heroHP: HERO_MAX_HP,
+    enemyIdx: 0,
+    startLevel: 1,
+    finalLevel: 1,
+  };
+
+  showScreen('gameScreen');
+  // Set hero SVG in battle field
+  $('heroEmoji').innerHTML = heroSVG();
+  // Set hero SVG in result screen
+  $('resultHeroChar').innerHTML = heroSVG();
+  renderEnemy();
+  nextQuestion();
+}
+
+function retryGame() { startGame(currentMode); }
+
+function goHome() {
+  clearTimerInterval();
+  updateBestBadge();
+  showScreen('titleScreen');
+}
+
+// ===== ENEMY =====
+function renderEnemy() {
+  const e = ENEMY_LIST[state.enemyIdx] || ENEMY_LIST[ENEMY_LIST.length - 1];
+  $('enemyEmoji').innerHTML = enemySVG(e.svgType);
+  $('enemyName').textContent = e.name;
+  $('enemyHPBar').style.width = '100%';
+  $('enemyEmoji').style.animation = 'enemyEntry 0.4s ease forwards';
+  setTimeout(() => { $('enemyEmoji').style.animation = ''; }, 450);
+}
+
+// ===== HERO HP DISPLAY =====
+function renderHeroHP() {
+  const hp = state.heroHP;
+  const max = HERO_MAX_HP;
+  let s = '';
+  for (let i = 0; i < max; i++) {
+    s += i < hp ? '❤️' : '🖤';
+  }
+  $('heroHP').textContent = s;
+}
+
+// ===== NEXT QUESTION =====
+function nextQuestion() {
+  if (state.qIdx >= TOTAL_Q) {
+    endGame(true);
+    return;
+  }
+  state.answerLocked = false;
+  state.currentInput = '';
+
+  const prob = generateProblem(state.mode, state.level);
+  state.currentProblem = prob;
+
+  // sequence問題はフォントを少し小さく
+  const eq = $('problemEq');
+  if (prob.type === 'sequence') {
+    eq.style.fontSize = 'clamp(22px, 6vw, 32px)';
+  } else {
+    eq.style.fontSize = '';
+  }
+
+  eq.innerHTML = prob.displayHTML;
+  $('answerBox').className = 'answer-box';
+  $('correctHint').textContent = '';
+  $('hudQNum').textContent = `${TOTAL_Q - state.qIdx}もん`;
+  const levelNames = LEVEL_NAMES[state.mode] || LEVEL_NAMES['add'];
+  $('hudLevel').textContent = `Lv${state.level} ${levelNames[state.level-1]}`;
+  $('hudScore').textContent = state.score.toLocaleString();
+
+  renderHeroHP();
+  enableNumpad(true);
+  startTimer();
+}
+
+// ===== TIMER =====
+function startTimer() {
+  clearTimerInterval();
+  const totalTime = LEVELS[state.level - 1].time * 1000;
+  const startTime = Date.now();
+  state.timerStart = startTime;
+  state.timerTotal = totalTime;
+
+  timerInterval = setInterval(() => {
+    const elapsed = Date.now() - startTime;
+    const pct = Math.max(0, 100 - (elapsed / totalTime) * 100);
+    state.timerPct = pct;
+
+    const bar = $('energyBar');
+    bar.style.width = pct + '%';
+    bar.className = pct <= 30 ? 'energy-bar danger' : 'energy-bar';
+
+    if (pct <= 0) {
+      clearTimerInterval();
+      onTimeout();
+    }
+  }, 50);
+}
+
+function clearTimerInterval() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+}
+
+// ===== AUTO SUBMIT =====
+function clearAutoSubmitTimer() {
+  if (autoSubmitTimer) { clearTimeout(autoSubmitTimer); autoSubmitTimer = null; }
+}
+
+function scheduleAutoSubmit(delay) {
+  clearAutoSubmitTimer();
+  autoSubmitTimer = setTimeout(() => {
+    autoSubmitTimer = null;
+    confirmAnswer();
+  }, delay);
+}
+
+// ===== INPUT =====
+function numInput(d) {
+  if (state.answerLocked) return;
+  // Clear any pending auto-submit
+  clearAutoSubmitTimer();
+  const maxDigits = (state.currentProblem && state.currentProblem.ans >= 100) ? 3 : 2;
+  if (state.currentInput.length >= maxDigits) return;
+  state.currentInput += d;
+  const box = $('answerBox');
+  box.textContent = state.currentInput;
+  box.className = 'answer-box';
+
+  // Schedule auto-submit based on digit count
+  if (state.currentInput.length >= maxDigits) {
+    scheduleAutoSubmit(300);
+  } else if (state.currentInput.length >= 2) {
+    scheduleAutoSubmit(300);
+  } else {
+    // 1 digit: submit after 1200ms
+    scheduleAutoSubmit(1200);
+  }
+}
+
+function delInput() {
+  if (state.answerLocked) return;
+  // Cancel any pending auto-submit
+  clearAutoSubmitTimer();
+  state.currentInput = state.currentInput.slice(0, -1);
+  const box = $('answerBox');
+  box.textContent = state.currentInput === '' ? '?' : state.currentInput;
+  box.className = 'answer-box';
+}
+
+function confirmAnswer() {
+  if (state.answerLocked) return;
+  if (state.currentInput === '') return;
+  clearAutoSubmitTimer();
+  processAnswer(parseInt(state.currentInput, 10));
+}
+
+function onTimeout() {
+  if (state.answerLocked) return;
+  clearAutoSubmitTimer();
+  processAnswer(null, true);
+}
+
+// ===== COMBO NAME =====
+function getAttackName(combo) {
+  if (combo >= 5) return '究極必殺技！！⚡';
+  if (combo === 4) return COMBO_ATTACKS[3][0];
+  if (combo === 3) {
+    const a = COMBO_ATTACKS[2];
+    return a[rand(0, a.length-1)];
+  }
+  if (combo === 2) {
+    const a = COMBO_ATTACKS[1];
+    return a[rand(0, a.length-1)];
+  }
+  const a = COMBO_ATTACKS[0];
+  return a[rand(0, a.length-1)];
+}
+
+// ===== SHOW ACTION TEXT =====
+function showActionText(text, isMiss, isHighCombo) {
+  const el = $('actionText');
+  el.className = 'action-text';
+  el.textContent = text;
+  void el.offsetWidth; // reflow
+  if (isMiss) el.className = 'action-text miss show';
+  else if (isHighCombo) el.className = 'action-text combo5 show';
+  else el.className = 'action-text show';
+}
+
+// ===== SCREEN FLASH =====
+function triggerFlash(type) {
+  const el = $('screenFlash');
+  el.className = 'screen-flash';
+  void el.offsetWidth;
+  el.className = `screen-flash ${type}`;
+  setTimeout(() => { el.className = 'screen-flash'; }, 600);
+}
+
+// ===== PROCESS ANSWER =====
+function processAnswer(given, timeout = false) {
+  clearTimerInterval();
+  clearAutoSubmitTimer();
+  state.answerLocked = true;
+  enableNumpad(false);
+
+  const correct = state.currentProblem.ans;
+  const isCorrect = !timeout && given === correct;
+
+  // Combo
+  if (isCorrect) {
+    state.combo++;
+    if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+  } else {
+    state.combo = 0;
+  }
+
+  // Update combo display
+  if (state.combo >= 2) {
+    $('comboDisplay').textContent = `🔥 ${state.combo}コンボ！`;
+  } else {
+    $('comboDisplay').textContent = '';
+  }
+
+  // Score
+  let earned = 0;
+  if (isCorrect) {
+    const timeBonus = Math.round((state.timerPct / 100) * 50);
+    const comboBonus = Math.min(state.combo - 1, 5) * 10;
+    earned = 100 + timeBonus + comboBonus;
+    state.score += earned;
+    state.correctCount++;
+  }
+
+  state.recentResults.push(isCorrect ? 1 : 0);
+  if (state.recentResults.length > RECENT_N) state.recentResults.shift();
+
+  $('hudScore').textContent = state.score.toLocaleString();
+
+  if (isCorrect) {
+    // Hero attacks
+    const attackName = getAttackName(state.combo);
+    const isHighCombo = state.combo >= 5;
+    $('heroEmoji').style.animation = 'heroAttack 0.6s ease forwards';
+    setTimeout(() => {
+      $('enemyEmoji').style.animation = 'enemyHit 0.4s ease';
+      showActionText(attackName, false, isHighCombo);
+      triggerFlash('gold');
+      $('enemyHPBar').style.width = '0%';
+    }, 250);
+
+    $('answerBox').className = 'answer-box correct';
+    if (earned > 0) spawnScoreFloat(earned);
+
+    setTimeout(() => {
+      $('heroEmoji').style.animation = '';
+      $('enemyEmoji').style.animation = 'enemyDie 0.5s ease forwards';
+    }, 600);
+
+    // Check difficulty + next
+    checkDifficultyAdjust();
+
+    setTimeout(() => {
+      $('enemyEmoji').style.animation = '';
+      state.qIdx++;
+      state.enemyIdx = Math.min(state.qIdx, ENEMY_LIST.length - 1);
+      if (state.qIdx < TOTAL_Q) renderEnemy();
+      nextQuestion();
+    }, 1200);
+
+  } else {
+    // Enemy attacks
+    $('enemyEmoji').style.animation = 'enemyAttack 0.6s ease forwards';
+    setTimeout(() => {
+      $('heroEmoji').style.animation = 'heroHit 0.5s ease';
+      showActionText(timeout ? 'タイムアウト！' : 'MISS!', true, false);
+      triggerFlash('red');
+    }, 250);
+
+    $('answerBox').className = 'answer-box wrong';
+    if (given !== null) $('answerBox').textContent = given;
+    $('correctHint').textContent = `こたえは ${correct} だよ！`;
+
+    // HP reduce
+    state.heroHP = Math.max(0, state.heroHP - 1);
+    renderHeroHP();
+
+    checkDifficultyAdjust();
+
+    setTimeout(() => {
+      $('enemyEmoji').style.animation = '';
+      $('heroEmoji').style.animation = '';
+      if (state.heroHP <= 0) {
+        endGame(false);
+      } else {
+        state.qIdx++;
+        state.enemyIdx = Math.min(state.qIdx, ENEMY_LIST.length - 1);
+        if (state.qIdx < TOTAL_Q) renderEnemy();
+        nextQuestion();
+      }
+    }, 1500);
+  }
+}
+
+// ===== SCORE FLOAT =====
+function spawnScoreFloat(pts) {
+  const field = $('battleField');
+  const rect = field.getBoundingClientRect();
+  const p = document.createElement('div');
+  p.className = 'particle';
+  p.textContent = `+${pts}`;
+  p.style.color = '#ff8';
+  p.style.fontWeight = '900';
+  p.style.fontSize = '20px';
+  p.style.textShadow = '1px 1px 0 #000';
+  p.style.left = (rect.left + rect.width * 0.5 + rand(-30,30)) + 'px';
+  p.style.top  = (rect.top  + rect.height * 0.4) + 'px';
+  document.body.appendChild(p);
+  setTimeout(() => p.remove(), 1000);
+}
+
+// ===== DIFFICULTY ADJUST =====
+function checkDifficultyAdjust() {
+  if (state.recentResults.length < RECENT_N) return;
+  const rate = state.recentResults.reduce((a,b) => a+b, 0) / RECENT_N;
+  let newLevel = state.level;
+  if (rate >= 0.8 && state.level < 5) newLevel = state.level + 1;
+  else if (rate < 0.4 && state.level > 1) newLevel = state.level - 1;
+
+  if (newLevel !== state.level) {
+    const was = state.level;
+    state.level = newLevel;
+    state.finalLevel = newLevel;
+    state.recentResults = [];
+    if (newLevel > was) showLevelUp(newLevel);
+  }
+}
+
+function showLevelUp(lv) {
+  const levelNames = LEVEL_NAMES[state.mode] || LEVEL_NAMES['add'];
+  const ov = document.createElement('div');
+  ov.className = 'levelup-overlay';
+  ov.innerHTML = `
+    <div class="levelup-box">
+      <div class="emoji">⚡</div>
+      <h2>レベルアップ！</h2>
+      <p>Lv${lv} ${levelNames[lv-1]} に なった！</p>
+    </div>`;
+  document.body.appendChild(ov);
+  setTimeout(() => ov.remove(), 1500);
+}
+
+// ===== NUMPAD =====
+function enableNumpad(enabled) {
+  document.querySelectorAll('.np-btn').forEach(b => b.disabled = !enabled);
+}
+
+// ===== END GAME =====
+function endGame(victory) {
+  clearTimerInterval();
+  clearAutoSubmitTimer();
+  const prevBest = getBest(currentMode);
+  const newBest = Math.max(prevBest, state.score);
+  setBest(currentMode, newBest);
+
+  if (victory) {
+    // Victory screen
+    const pct = state.correctCount / TOTAL_Q;
+    const stars = pct >= 0.9 ? 3 : pct >= 0.6 ? 2 : pct >= 0.3 ? 1 : 0;
+
+    // HP bonus
+    const hpBonus = state.heroHP * 50;
+    const finalScore = state.score + hpBonus;
+    if (hpBonus > 0) state.score = finalScore;
+
+    $('resultScore').textContent = state.score.toLocaleString() + 'てん';
+    $('resCorrect').textContent = `${state.correctCount}/${TOTAL_Q}もん`;
+    $('resCombo').textContent = `${state.maxCombo}コンボ`;
+    $('resHP').textContent = `${state.heroHP}/${HERO_MAX_HP}`;
+    $('resBest').textContent = `${Math.max(newBest, state.score).toLocaleString()}てん`;
+
+    showScreen('resultScreen');
+
+    // Animate stars
+    for (let i = 1; i <= 3; i++) {
+      const el = $(`star${i}`);
+      el.className = 'star';
+      if (i <= stars) {
+        setTimeout(() => el.classList.add('lit'), i * 320);
+      }
+    }
+    if (stars >= 2) setTimeout(() => spawnVictoryParticles(), 500);
+
+  } else {
+    // Game over
+    $('gameoverScore').textContent = state.score.toLocaleString() + 'てん';
+    $('gameoverCorrect').textContent = `せいかい: ${state.correctCount}もん`;
+    showScreen('gameoverScreen');
+  }
+}
+
+function spawnVictoryParticles() {
+  const emojis = ['⭐','🎉','✨','🌟','💫','⚡','🔥'];
+  for (let i = 0; i < 14; i++) {
+    setTimeout(() => {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      p.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+      p.style.left = (Math.random() * 90 + 5) + 'vw';
+      p.style.top  = (Math.random() * 50 + 15) + 'vh';
+      p.style.fontSize = (Math.random() * 18 + 18) + 'px';
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), 1000);
+    }, i * 70);
+  }
+}
+
+// ===== KEYBOARD =====
+document.addEventListener('keydown', e => {
+  const screen = document.querySelector('.screen.active');
+  if (!screen || screen.id !== 'gameScreen') return;
+  if (state.answerLocked) return;
+  if (e.key >= '0' && e.key <= '9') {
+    numInput(e.key);
+  } else if (e.key === 'Backspace') {
+    e.preventDefault();
+    delInput();
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    confirmAnswer();
+  }
+});
+
+// ===== INIT =====
+updateBestBadge();
+// Set hero SVG on title screen
+document.getElementById('titleHeroChar').innerHTML = heroSVG();
+</script>
+</body>
+</html>
